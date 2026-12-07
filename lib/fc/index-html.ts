@@ -1,4 +1,5 @@
-<!DOCTYPE html>
+// The single page shell (build 8 public/index.html). __BASE__ is replaced with the base path when served.
+export const INDEX_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -38,3 +39,6 @@
 </footer>
 </body>
 </html>
+`;
+
+export const indexHtml = (basePath: string) => INDEX_HTML.replaceAll('__BASE__', basePath);

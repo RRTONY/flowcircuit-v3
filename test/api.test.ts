@@ -1,22 +1,20 @@
+// @ts-nocheck -- carried over unchanged from build 8 JavaScript; behaviour is pinned by the tests and robots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApp } from '../server/app.js';
-import * as I from '../server/items.js';
-import * as S from '../server/scoring.js';
+import { startServer } from './server';
+import { Db, pgliteBackend } from '../lib/fc/db';
+import * as I from '../lib/fc/items';
+import * as S from '../lib/fc/scoring';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-let server, base, app;
+let srv: any, base: string;
 const B = '/flow-circuit';
 
-before(async () => {
-  app = createApp({ dbPath: ':memory:', basePath: B, adminKey: 'k' });
-  await new Promise((r) => { server = app.listen(0, r); });
-  base = `http://127.0.0.1:${server.address().port}${B}`;
-});
-after(() => server.close());
+before(async () => { srv = await startServer({ basePath: B, adminKey: 'k' }); base = srv.base; });
+after(() => srv.close());
 
 async function call(method, url, body, tokenOrHeaders) {
   const headers = { 'content-type': 'application/json' };
@@ -192,12 +190,12 @@ test('settings, no-store, compression, circle readiness and team extras', async 
   assert.equal(typeof v.divergent, 'number');
   assert.equal(v.flicker.hidden, true, 'flicker needs 3 members with 2 months of pulses');
   // Two months of swinging pulses for three members makes the flicker visible.
-  const db = app.locals.db;
+  const db = srv.db;
   const vals = (x) => JSON.stringify(Object.fromEntries(I.PULSE_ITEMS.map((i) => [i.id, x])));
   for (const n of ['a', 'b', 'c']) {
-    const id = db.prepare('SELECT id FROM people WHERE name=? ORDER BY id DESC LIMIT 1').get(n).id;
-    db.prepare('INSERT INTO pulses(person_id,month,values_json) VALUES(?,?,?)').run(id, '2026-01', vals(1));
-    db.prepare('INSERT INTO pulses(person_id,month,values_json) VALUES(?,?,?)').run(id, '2026-02', vals(5));
+    const id = (await db.q('SELECT id FROM people WHERE name=? ORDER BY id DESC LIMIT 1', n)).id;
+    await db.run('INSERT INTO pulses(person_id,month,values_json) VALUES(?,?,?)', id, '2026-01', vals(1));
+    await db.run('INSERT INTO pulses(person_id,month,values_json) VALUES(?,?,?)', id, '2026-02', vals(5));
   }
   const v2 = (await call('GET', `/api/circles/${slug}`, null, t)).body;
   assert.equal(v2.flicker.n, 3);
@@ -208,19 +206,19 @@ test('settings, no-store, compression, circle readiness and team extras', async 
 });
 
 test('live psychometrics: computes with enough data, refuses without it', async () => {
-  const PM = await import('../server/psychometrics.js');
-  const { openDb } = await import('../server/db.js');
-  const db = openDb(':memory:');
+  const PM = await import('../lib/fc/psychometrics');
+  const db = new Db(await pgliteBackend(), 'fc3');
   // 120 synthetic people: each function driven by one latent level plus item noise, so alpha should be high.
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
   for (let i = 0; i < 120; i++) {
-    const pid = db.prepare("INSERT INTO people(name,owner_token,terms_accepted,created) VALUES(?,?,?,?)").run('p' + i, 't' + i, '2026-01-01', '2026-01-01').lastInsertRowid;
-    const aid = db.prepare("INSERT INTO assessments(person_id,depth,created) VALUES(?,?,?)").run(pid, 'standard', '2026-01-01').lastInsertRowid;
+    const pid = (await db.run("INSERT INTO people(name,owner_token,terms_accepted,created) VALUES(?,?,?,?) RETURNING id", 'p' + i, 't' + i, '2026-01-01', '2026-01-01')).lastInsertRowid;
+    const aid = (await db.run("INSERT INTO assessments(person_id,depth,created) VALUES(?,?,?) RETURNING id", pid, 'standard', '2026-01-01')).lastInsertRowid;
     const lat = Object.fromEntries(I.ROLES.map((r) => [r, 3 + 1.2 * gauss()]));
-    for (const g of I.GRADED) db.prepare('INSERT INTO responses VALUES(?,?,?)').run(aid, g.id, Math.max(0, Math.min(6, Math.round(lat[g.role] + 0.7 * gauss()))));
+    for (const g of I.GRADED) await db.run('INSERT INTO responses VALUES(?,?,?)', aid, g.id, Math.max(0, Math.min(6, Math.round(lat[g.role] + 0.7 * gauss()))));
   }
-  const p = PM.compute(db);
+  const p = await PM.compute(db);
+  await db.close();
   assert.equal(p.n_people_graded, 120);
   assert.ok(p.alpha.spark.value > 0.8, `alpha ${p.alpha.spark.value}`);
   assert.equal(p.selfOther.spark.insufficient, true);
@@ -281,7 +279,7 @@ test('copy rules: no em dashes or italics in shipped front end and items', () =>
   const root = path.join(here, '..');
   const js = fs.readdirSync(path.join(root, 'public/js'), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `public/js/${f}`);
   assert.ok(js.length >= 8, 'front end modules present');
-  const files = ['public/index.html', 'public/styles.css', 'server/items.js', ...js].map((f) => path.join(root, f));
+  const files = ['lib/fc/index-html.ts', 'public/styles.css', 'lib/fc/items.ts', ...js].map((f) => path.join(root, f));
   for (const f of files) {
     const s = fs.readFileSync(f, 'utf8');
     assert.ok(!s.includes('—'), `${f} has an em dash`);

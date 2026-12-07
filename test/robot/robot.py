@@ -6,13 +6,14 @@ from playwright.sync_api import sync_playwright, expect
 
 APP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 PORT = 4011
-B = f'http://127.0.0.1:{PORT}/flow-circuit'
+B = f'http://127.0.0.1:{PORT}'  # domain root, as on study.flow.tonygreenberg.com
 OUT = os.path.join(APP, 'test/robot/shots'); os.makedirs(OUT, exist_ok=True)
 AXE = open(os.path.join(APP, 'node_modules/axe-core/axe.min.js')).read()
-for f in ('/tmp/fc-robot.db', '/tmp/fc-robot.db-wal', '/tmp/fc-robot.db-shm'):
-    if os.path.exists(f): os.remove(f)
-srv = subprocess.Popen(['node', 'server/index.js'], cwd=APP, env={**os.environ, 'PORT': str(PORT), 'DB_PATH': '/tmp/fc-robot.db', 'ADMIN_KEY': 'robot'}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-time.sleep(1.2)
+# Local server: same API and front end as production, on a throwaway in-process Postgres (PGlite).
+srv = subprocess.Popen(['node', '--import', 'tsx', 'test/local-server.ts'], cwd=APP, env={**os.environ, 'PORT': str(PORT), 'ADMIN_KEY': 'robot'}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+for _ in range(60):
+    try: urllib.request.urlopen(f'{B}/api/config', timeout=1); break
+    except Exception: time.sleep(0.5)
 
 R = {'steps': [], 'errors': [], 'axe': {}, 'overflow': {}, 'targets': {}, 'checks': 0}
 def step(name): R['steps'].append(name); print('  .', name, flush=True)

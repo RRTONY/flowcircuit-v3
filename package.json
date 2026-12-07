@@ -1,27 +1,35 @@
 {
   "name": "flowcircuit",
-  "version": "3.0.0-build8",
+  "version": "3.0.0-build8-next",
   "private": true,
   "type": "module",
-  "description": "FlowCircuit v3: graded assessment, individual 360, collective layer.",
+  "description": "FlowCircuit v3: graded assessment, individual 360, collective layer. Next.js + TypeScript on Netlify, Postgres (Supabase).",
+  "engines": { "node": ">=22" },
   "scripts": {
-    "start": "node server/index.js",
-    "test": "node --test \"test/**/*.test.js\"",
-    "robot": "python3 test/robot/robot.py .",
-    "psychometrics": "node scripts/psychometrics.js",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test \"test/*.test.ts\"",
+    "robot:local": "node --import tsx test/local-server.ts",
+    "robot:live": "python3 test/robot/cohort.py --live",
     "validate": "python3 -I validation/study.py",
     "pilot:dryrun": "python3 validation/pilot/analyze.py --simulate && python3 validation/pilot/analyze.py --simulate --merged",
-    "pilot:power": "python3 -I validation/pilot/power.py",
-    "robot:cohort": "python3 test/robot/cohort.py",
-    "robot:live": "python3 test/robot/cohort.py --live"
+    "pilot:power": "python3 -I validation/pilot/power.py"
   },
   "dependencies": {
-    "better-sqlite3": "^12.0.0",
-    "compression": "^1.8.2",
-    "express": "^5.0.0",
-    "qrcode-generator": "^1.5.2"
+    "next": "^16.2.11",
+    "postgres": "^3.4.5",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
   },
   "devDependencies": {
-    "axe-core": "^4.14.1"
+    "@electric-sql/pglite": "^0.3.0",
+    "@netlify/plugin-nextjs": "^5.13.4",
+    "@types/node": "^24.7.0",
+    "@types/react": "^19.2.1",
+    "axe-core": "^4.14.1",
+    "tsx": "^4.20.0",
+    "typescript": "5.9.3"
   }
 }

@@ -1,6 +1,7 @@
+// @ts-nocheck -- carried over unchanged from build 8 JavaScript; behaviour is pinned by the tests and robots.
 // FlowCircuit v3 scoring. Pure functions, no I/O. Every threshold marked PROVISIONAL is a design
 // choice from the v3 spec, not a research finding.
-import { ROLES, GRADED, MATCHED_IDS } from './items.js';
+import { ROLES, GRADED, MATCHED_IDS } from './items';
 
 // Two sided 95 percent t critical values. For df between listed values use the next lower df (wider).
 const T95 = [[1, 12.706], [2, 4.303], [3, 3.182], [4, 2.776], [5, 2.571], [6, 2.447], [7, 2.365],

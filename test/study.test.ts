@@ -1,13 +1,14 @@
+// @ts-nocheck -- carried over unchanged from build 8 JavaScript; behaviour is pinned by the tests and robots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from '../server/app.js';
-import * as I from '../server/items.js';
-import { MINI_IPIP, CONSENT_VERSION, OUTCOME_ITEMS } from '../server/study.js';
+import { startServer } from './server';
+import * as I from '../lib/fc/items';
+import { MINI_IPIP, CONSENT_VERSION, OUTCOME_ITEMS } from '../lib/fc/study';
 
-let server, base, app;
+let srv: any, base: string;
 const B = '/flow-circuit', ADMIN = { 'x-admin-key': 'k' };
-before(async () => { app = createApp({ dbPath: ':memory:', basePath: B, adminKey: 'k' }); await new Promise((r) => { server = app.listen(0, r); }); base = `http://127.0.0.1:${server.address().port}${B}`; });
-after(() => server.close());
+before(async () => { srv = await startServer({ basePath: B, adminKey: 'k' }); base = srv.base; });
+after(() => srv.close());
 async function call(method, url, body, h) {
   const headers = { 'content-type': 'application/json', ...(typeof h === 'string' ? { 'x-owner-token': h } : h) };
   const r = await fetch(base + url, { method, headers, body: body ? JSON.stringify(body) : undefined });
@@ -55,7 +56,7 @@ test('study: enroll with consent, measures, team link, progress, export, withdra
   const row = ex.people[0];
   assert.match(row.pid, /^P[0-9a-f]{10}$/); assert.match(row.team, /^T[0-9a-f]{10}$/);
   assert.equal(row.age_band, undefined, 'demographics held back in a cohort under 30'); assert.equal(ex.demographicsHeld, true);
-  const stored = JSON.parse(app.locals.db.prepare('SELECT demographics_json d FROM study_participants').get().d);
+  const stored = JSON.parse((await srv.db.q('SELECT demographics_json d FROM study_participants')).d);
   assert.equal(stored.age_band, '25 to 34'); assert.equal(stored.gender, undefined, 'invalid demographic dropped');
   assert.equal(row.ipip_e1, 4); assert.equal(row[`t1_${I.GRADED[0].id}`], 4);
   assert.ok(!JSON.stringify(ex).includes('Ana'), 'no names in export');
@@ -66,7 +67,7 @@ test('study: enroll with consent, measures, team link, progress, export, withdra
   assert.equal((await call('POST', `/api/study/${code}/withdraw`, {}, t)).status, 200);
   const ex2 = (await call('GET', `/api/admin/studies/${code}/export`, null, ADMIN)).body;
   assert.equal(ex2.people.length, 0, 'withdrawn people leave every export');
-  assert.equal(app.locals.db.prepare('SELECT COUNT(*) n FROM study_measures').get().n, 0, 'withdrawal deletes study data');
+  assert.equal((await srv.db.q('SELECT COUNT(*) n FROM study_measures')).n, 0, 'withdrawal deletes study data');
 });
 
 test('study: deleting an account withdraws from studies', async () => {

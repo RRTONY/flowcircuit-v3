@@ -1,23 +1,23 @@
 """Robot cohort: runs a RampRate-sized study end to end against the real server before any real person is invited.
 
-  python3 test/robot/cohort.py                       # local server on a throwaway database
+  python3 test/robot/cohort.py                       # local server (test/local-server.ts, PGlite) on a throwaway database
   BASE_URL=https://host/flow-circuit ADMIN_KEY=... python3 test/robot/cohort.py --live   # against a deployed server
 
 Live mode creates a study named "Robot check (delete)", runs 3 participants through it, checks every step, then
 withdraws them and closes the study, so nothing the robot made remains in any export.
 """
-import json, os, random, sqlite3, subprocess, sys, time, urllib.request, urllib.error, concurrent.futures as cf
+import json, os, random, subprocess, sys, time, urllib.request, urllib.error, concurrent.futures as cf
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.abspath(os.path.join(HERE, '..', '..'))
 LIVE = '--live' in sys.argv
 if LIVE:
     B = os.environ['BASE_URL'].rstrip('/'); KEY = os.environ['ADMIN_KEY']; srv = None; DB = None
 else:
-    DB = '/tmp/fc-cohort.db'
-    for f in (DB, DB + '-wal', DB + '-shm'):
-        if os.path.exists(f): os.remove(f)
-    KEY = 'cohort'; PORT = 4031; B = f'http://127.0.0.1:{PORT}/flow-circuit'
-    srv = subprocess.Popen(['node', 'server/index.js'], cwd=APP, env={**os.environ, 'PORT': str(PORT), 'DB_PATH': DB, 'ADMIN_KEY': KEY}, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-    time.sleep(1.2)
+    DB = None
+    KEY = 'cohort'; PORT = 4032; B = f'http://127.0.0.1:{PORT}'
+    srv = subprocess.Popen(['node', '--import', 'tsx', 'test/local-server.ts'], cwd=APP, env={**os.environ, 'PORT': str(PORT), 'ADMIN_KEY': KEY}, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    for _ in range(60):
+        try: urllib.request.urlopen(f'{B}/api/config', timeout=1); break
+        except Exception: time.sleep(0.5)
 
 R = {'checks': 0, 'fail': []}
 def check(c, m):
@@ -110,8 +110,7 @@ try:
 
     # Retests: local only, by moving the first assessment back 35 days in the database.
     if not LIVE:
-        db = sqlite3.connect(DB)
-        db.execute("UPDATE assessments SET created=date(created,'-35 days')"); db.execute("UPDATE study_participants SET enrolled=date(enrolled,'-35 days')"); db.commit(); db.close()
+        urllib.request.urlopen(urllib.request.Request(f'{B}/__test/shift-days?days=35', method='POST', data=b''))
         for p in people[::2]:
             graded = {it: max(0, min(6, round(3.6 + 1.2 * p['lat'][it[:-1]] + random.gauss(0, .8)))) for it in items}
             api('POST', '/assessments', {'depth': 'standard', 'quick': quick, 'graded': graded}, p['tok'])
