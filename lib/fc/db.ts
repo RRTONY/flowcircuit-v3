@@ -117,7 +117,12 @@ export class Db {
     // The schema is normally created ahead of time by an admin (the app login only owns its schema, it cannot create
     // schemas), so only create it when it is missing: CREATE SCHEMA IF NOT EXISTS would still need database rights.
     const ensureSchema = `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = '${this.schema}') THEN EXECUTE 'CREATE SCHEMA ${this.schema}'; END IF; END $$;`;
-    this.ready ??= this.base.exec(`${ensureSchema}\n${this.translate(SCHEMA)}`).catch((e) => { this.ready = null; throw e; });
+    // Cold starts must stay fast (a Netlify function has about 10 seconds): one cheap check, and the table setup
+    // only runs when the newest table is missing (first ever start, or a new table added in a later build).
+    this.ready ??= (async () => {
+      const [row] = await this.base.query(`SELECT to_regclass('${this.schema}.study_outcomes') IS NOT NULL AS ok`, []);
+      if (!row?.ok) await this.base.exec(`${ensureSchema}\n${this.translate(SCHEMA)}`);
+    })().catch((e) => { this.ready = null; throw e; });
     return this.ready;
   }
 
