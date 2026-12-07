@@ -114,7 +114,10 @@ export class Db {
 
   /** Creates the schema and tables once per process. */
   init(): Promise<void> {
-    this.ready ??= this.base.exec(`CREATE SCHEMA IF NOT EXISTS ${this.schema};\n${this.translate(SCHEMA)}`).catch((e) => { this.ready = null; throw e; });
+    // The schema is normally created ahead of time by an admin (the app login only owns its schema, it cannot create
+    // schemas), so only create it when it is missing: CREATE SCHEMA IF NOT EXISTS would still need database rights.
+    const ensureSchema = `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = '${this.schema}') THEN EXECUTE 'CREATE SCHEMA ${this.schema}'; END IF; END $$;`;
+    this.ready ??= this.base.exec(`${ensureSchema}\n${this.translate(SCHEMA)}`).catch((e) => { this.ready = null; throw e; });
     return this.ready;
   }
 
