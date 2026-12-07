@@ -1,0 +1,23 @@
+# Render blueprint: New > Blueprint > point at the repo holding this build. Then set ADMIN_KEY in the dashboard (never commit it).
+# Uses Render's Node runtime: the same install and start that were tested before hand-off (npm ci --omit=dev; node server/index.js).
+services:
+  - type: web
+    name: flowcircuit-v3
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /api/config
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BASE_PATH
+        value: ""
+      - key: DB_PATH
+        value: /data/flowcircuit.db
+      - key: ADMIN_KEY
+        sync: false

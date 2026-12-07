@@ -1,0 +1,27 @@
+{
+  "name": "flowcircuit",
+  "version": "3.0.0-build8",
+  "private": true,
+  "type": "module",
+  "description": "FlowCircuit v3: graded assessment, individual 360, collective layer.",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "robot": "python3 test/robot/robot.py .",
+    "psychometrics": "node scripts/psychometrics.js",
+    "validate": "python3 -I validation/study.py",
+    "pilot:dryrun": "python3 validation/pilot/analyze.py --simulate && python3 validation/pilot/analyze.py --simulate --merged",
+    "pilot:power": "python3 -I validation/pilot/power.py",
+    "robot:cohort": "python3 test/robot/cohort.py",
+    "robot:live": "python3 test/robot/cohort.py --live"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.0.0",
+    "compression": "^1.8.2",
+    "express": "^5.0.0",
+    "qrcode-generator": "^1.5.2"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1"
+  }
+}

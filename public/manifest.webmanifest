@@ -1,0 +1,11 @@
+{
+  "name": "FlowCircuit",
+  "short_name": "FlowCircuit",
+  "description": "See where work flows through you and your team, and where it gets stuck.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#10223a",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

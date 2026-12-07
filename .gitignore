@@ -1,0 +1,3 @@
+test/robot/shots/
+node_modules/
+*.db*
