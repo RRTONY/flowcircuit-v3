@@ -1,4 +1,4 @@
-import { BASE, main, state, api, token, clearToken, esc, fmt1, pct, label, listJoin, date, toast, copyText, setError, busy, reduceMotion, ROLE_ORDER, edition, store } from '../core.js';
+import { BASE, main, state, api, token, clearToken, esc, fmt1, pct, label, listJoin, date, toast, copyText, setError, busy, reduceMotion, ROLE_ORDER, edition, store, roundShares } from '../core.js';
 import { circuit, roleRows, downloadSvgAsPng, pulseLines } from '../charts.js';
 import { shape, nickname, poem, mirror, orb, signature, colorName, tuning, CHAKRA } from '../art.js';
 import { setView, go } from '../main.js';
@@ -89,9 +89,10 @@ export async function results({ sample = false } = {}) {
     const sub = {};
     let values, max = 6, outer = null, note = '', fmt = fmt1, rows = [], unit = '';
     if (lens === 'instinct') {
-      values = inst; max = 100; fmt = (v) => pct(v);
+      const instR = roundShares(inst) || inst;
+      values = instR; max = 100; fmt = (v) => pct(v);
       note = 'Instinct: what you reach for when you must choose. The five shares add up to 100, so the rings together make one full circle.';
-      rows = ROLE_ORDER.map((r) => ({ role: r, value: inst[r], range: d.instinct[r].range, prev: prev?.instinct?.[r] ?? null, note: d.instinct[r].range ? `Likely between ${Math.round(d.instinct[r].range[0])}% and ${Math.round(d.instinct[r].range[1])}%.` : 'Carried over, so no range.' }));
+      rows = ROLE_ORDER.map((r) => ({ role: r, value: instR[r], range: d.instinct[r].range, prev: prev?.instinct?.[r] ?? null, note: d.instinct[r].range ? `Likely between ${Math.round(d.instinct[r].range[0])}% and ${Math.round(d.instinct[r].range[1])}%.` : 'Carried over, so no range.' }));
       unit = '%';
     } else if (lens === 'practice') {
       values = prac;
@@ -161,8 +162,9 @@ function seenSection(d, P, cfg) {
   if (d.link) {
     const url = d.sample ? `${location.origin}${BASE}/360/your-link` : `${location.origin}${BASE}/360/${d.link.token}`;
     const msg = `Hi, I took a short assessment about how I work with others. Now I would like to know how you see me. It is 15 short questions, about 5 minutes. You do not need an account. I only see answers in groups of three or more. Here is the link: ${url}\n\nThank you. I mean it.\n${P.name}`;
-    out.push(`<p class="label">Your link</p><p class="linkbox">${esc(url)}</p>
-      <div class="row"><button type="button" class="btn small" data-act="copylink" data-url="${esc(url)}">Copy link</button>${navigator.share ? '<button type="button" class="btn small ghost" data-act="share">Share</button>' : ''}</div>
+    const sampleNote = d.sample ? '<p class="small muted">Example only: this is not a live link. Create your own 360 link to invite people.</p>' : '';
+    out.push(`<p class="label">${d.sample ? 'Example link' : 'Your link'}</p><p class="linkbox">${esc(url)}</p>${sampleNote}
+      <div class="row">${d.sample ? '' : `<button type="button" class="btn small" data-act="copylink" data-url="${esc(url)}">Copy link</button>`}${navigator.share && !d.sample ? '<button type="button" class="btn small ghost" data-act="share">Share</button>' : ''}</div>
       <details class="disclose"><summary>Invite message you can edit</summary><div class="in"><label for="invite" class="sr">Invite message</label><textarea id="invite">${esc(msg)}</textarea><button type="button" class="btn small" data-act="copymsg">Copy message</button></div></details>
       <p class="small muted">Pick 3 to 5 people: one who sees you under pressure, one you work with daily, one from another team, one above you and, if you lead, one who reports to you.</p>`);
   } else {
@@ -216,7 +218,7 @@ function gapSection(d, cfg) {
       : `${label(x.role)} is number ${x.practiceRank} in what you do but number ${x.instinctRank} by instinct. Your work may be asking for more of it than you would choose.`;
     out.push(`<article class="gap ${x.role}"><h3>${esc(label(x.role))}: off your grain</h3><p>${esc(text)}</p><dl><dt>Ask yourself</dt><dd>Where in a normal week could you use more of what you reach for?</dd></dl></article>`);
   }
-  if (!g.instinctVsPractice.length) out.push('<p class="muted">What you reach for and what you do line up closely.</p>');
+  if (!g.instinctVsPractice.length) out.push('<p class="muted">The gap report appears once three people have answered.</p>');
   out.push('</section>');
   return out.join('');
 }

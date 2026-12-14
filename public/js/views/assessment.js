@@ -17,11 +17,11 @@ function totals() {
   const doneC = Object.keys(A.context).length;
   const done = doneQ + doneG + doneC, total = q + g + c;
   const secs = (q - doneQ) * SECS.quick + (g - doneG) * SECS.graded + (c - doneC) * SECS.context;
-  return { done, total, mins: Math.max(1, Math.round(secs / 60)) };
+  return { done, total, mins: secs <= 0 ? 0 : Math.max(1, Math.ceil(secs / 60)) };
 }
 function flowbar(text) {
   const t = totals();
-  return `<div class="flowbar">${meter(t.done, t.total)}<div class="flowmeta"><span>${esc(text)}</span><span>About ${t.mins} min left</span></div></div>`;
+  return `<div class="flowbar">${meter(t.done, t.total)}<div class="flowmeta"><span>${esc(text)}</span><span>${t.mins === 0 ? 'Under 1 min left' : `About ${t.mins} min left`}</span></div></div>`;
 }
 
 export function assessment() {
@@ -51,8 +51,8 @@ function depthStep() {
   const t = saved && saved.step !== 'depth' ? (() => { const keep = A; A = saved; const x = totals(); A = keep; return x; })() : null;
   const opts = [
     ['quick', 'Quick Read', 'About 5 minutes', '12 choices. A first read of what you reach for.'],
-    ['standard', 'Standard', 'About 12 minutes', 'Adds 30 statements about what you actually did. Unlocks Practice and the gap report.'],
-    ['deep', 'Deep', 'About 20 minutes', 'Adds 20 statements in four settings. Shows how you shift under pressure.'],
+    ['standard', 'Standard', 'About 12 minutes', 'Starts again with the 12 choices, then 30 statements about what you actually did. Unlocks Practice and the gap report.'],
+    ['deep', 'Deep', 'About 20 minutes', '12 choices and 30 statements, plus 20 statements in four settings. Shows how you shift under pressure.'],
   ];
   setView(`<div class="narrow">
     <h1>How deep do you want to go?</h1>

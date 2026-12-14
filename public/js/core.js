@@ -19,6 +19,18 @@ export const clearToken = () => store.del(TOKEN);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmt1 = (x) => (x == null || Number.isNaN(x) ? 'n/a' : (Math.round(x * 10) / 10).toFixed(1));
 export const pct = (x) => (x == null ? 'n/a' : `${Math.round(x)}%`);
+// Largest-remainder rounding: whole-number shares that add up to exactly 100 (so 19/11/22/14/33 can't show 99).
+export function roundShares(shares, roles = ROLE_ORDER) {
+  const raw = roles.map((r) => Math.max(0, Number(shares?.[r]) || 0));
+  const total = raw.reduce((a, b) => a + b, 0);
+  if (!total) return null;
+  const scaled = raw.map((v) => (v * 100) / total);
+  const floors = scaled.map(Math.floor);
+  let left = 100 - floors.reduce((a, b) => a + b, 0);
+  const order = scaled.map((v, i) => [v - floors[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let k = 0; k < left; k++) floors[order[k][1]]++;
+  return Object.fromEntries(roles.map((r, i) => [r, floors[i]]));
+}
 export const ROLE_ORDER = ['spark', 'amplifier', 'filter', 'ground', 'conductor'];
 export const label = (r) => state.cfg?.roleInfo?.[r]?.label ?? r[0].toUpperCase() + r.slice(1);
 export const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };

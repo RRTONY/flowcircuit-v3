@@ -48,7 +48,7 @@ export function home() {
       <tbody>
         <tr><th scope="row">Quick Read</th><td>12 choices</td><td>About 5 min</td><td>Instinct</td></tr>
         <tr><th scope="row">Standard</th><td>12 choices and 30 statements</td><td>About 12 min</td><td>Instinct, Practice and the gap report</td></tr>
-        <tr><th scope="row">Deep</th><td>Standard and 20 context statements</td><td>About 20 min</td><td>Adds how you shift under pressure</td></tr>
+        <tr><th scope="row">Deep</th><td>12 choices and 50 statements</td><td>About 20 min</td><td>Adds how you shift under pressure</td></tr>
         <tr><th scope="row">Pulse</th><td>8 statements a month</td><td>About 2 min</td><td>A trend line</td></tr>
       </tbody></table></div>
 

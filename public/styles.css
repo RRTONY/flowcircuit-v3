@@ -646,3 +646,5 @@ section[id] { scroll-margin-top: 84px; }
 .st-steps .st-act { justify-self: end; text-align: right; }
 .st-panel > h2:first-child { margin-top: 0; }
 .st-steps select { min-height: 44px; max-width: 150px; }
+
+@media (max-height: 760px) { .dock { position: static; } }
