@@ -287,3 +287,11 @@ test('copy rules: no em dashes or italics in shipped front end and items', () =>
     assert.ok(!s.includes('manus.space'), `${f} links to manus.space`);
   }
 });
+
+test('assessment front end: setting labels, scroll to top, longer build wait', () => {
+  const s = fs.readFileSync(path.join(here, '..', 'public/js/views/assessment.js'), 'utf8');
+  assert.ok(s.includes('`Setting ${A.page + 1} of ${pages.length}`'), 'Setting n of N label');
+  assert.ok(s.includes('Same five statements, in a different setting. Answer each for that situation.'));
+  assert.equal(s.split("window.scrollTo({ top: 0, behavior: 'auto' })").length - 1, 2, 'scroll in quick and paged steps');
+  assert.ok(s.includes('reduceMotion() ? 0 : 4000'), 'build wait 4000ms, 0 with reduced motion');
+});

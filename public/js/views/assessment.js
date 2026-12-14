@@ -84,6 +84,7 @@ function quickStep() {
     <div class="dock"><button type="button" class="btn quiet" data-act="back">Back</button><button type="button" class="btn" data-act="next" ${pick.first && pick.second ? '' : 'disabled'}>${lastOfRun ? 'See my result' : 'Next'}</button></div>
     <p class="keys">Keys: 1 to 5 to choose, Enter for next, Backspace for back.</p>
     <div data-error></div></div>`, `Choice ${i + 1}`);
+  window.scrollTo({ top: 0, behavior: 'auto' });
 
   const choose = (r) => {
     if (pick.first === r) { pick.first = pick.second; pick.second = null; }
@@ -131,13 +132,15 @@ function pagedStep(kind) {
   const ctx = kind === 'context' ? cfg.contexts.find((c) => c.id === byId[ids[0]].context) : null;
   const heading = kind === 'graded' ? 'In the last 90 days, how often is this true of you?' : `${ctx.prefix.replace(/,$/, '')}: how often is this true of you?`;
   setView(`<div class="narrow">
-    ${flowbar(kind === 'graded' ? `Statements, page ${A.page + 1} of ${pages.length}` : `Settings, page ${A.page + 1} of ${pages.length}`)}
+    ${flowbar(kind === 'graded' ? `Statements, page ${A.page + 1} of ${pages.length}` : `Setting ${A.page + 1} of ${pages.length}`)}
+    ${ctx ? `<p class="setting-name"><strong>${esc(ctx.prefix.replace(/,$/, ''))}</strong></p><p class="muted">Same five statements, in a different setting. Answer each for that situation.</p>` : ''}
     <h1 class="h-q">${esc(heading)}</h1>
     <p class="muted">0 is never, 6 is almost always. Answer for what you did, not what you would like to do.</p>
     <div class="panel items" id="items">${ids.map((id) => `<div class="item" data-id="${id}"><p class="item-text">${esc(kind === 'context' ? byId[id].text.replace(/^[^,]+,\s*/, '').replace(/^./, (c) => c.toUpperCase()) : byId[id].text)}</p>${scaleHTML(id, answers[id], false)}</div>`).join('')}</div>
     <div class="dock"><button type="button" class="btn quiet" data-act="back">Back</button><button type="button" class="btn" data-act="next">${finalPage ? 'See my result' : 'Next'}</button></div>
     <p class="keys">Keys: 0 to 6 to answer the highlighted statement, Enter for next.</p>
     <div data-error></div></div>`, 'Statements');
+  window.scrollTo({ top: 0, behavior: 'auto' });
   const box = document.getElementById('items');
   const nextBtn = main.querySelector('[data-act="next"]');
   const left = () => ids.filter((id) => !Number.isInteger(answers[id])).length;
@@ -180,7 +183,7 @@ async function submit() {
   if (A.depth === 'deep') body.context = A.context;
   setView(`<div class="narrow" aria-busy="true"><svg class="done-mark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><path d="M38 62l15 15 30-32"/></svg><h1>Building your circuit</h1><p class="lead">Scoring your answers now.</p><div data-error></div></div>`, 'Scoring');
   try {
-    await Promise.all([api('POST', '/assessments', body, { retries: 2 }), new Promise((r) => setTimeout(r, reduceMotion() ? 0 : 1100))]);
+    await Promise.all([api('POST', '/assessments', body, { retries: 2 }), new Promise((r) => setTimeout(r, reduceMotion() ? 0 : 4000))]);
     clear();
     go('/me?fresh=1');
   } catch (err) {
