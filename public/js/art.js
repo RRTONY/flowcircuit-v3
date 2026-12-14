@@ -199,7 +199,7 @@ export function tuning(levels, instinct = null) {
   const state = {};
   for (const r of ROLE_ORDER) {
     const v = levels[r] ?? 0;
-    state[r] = v >= 5 && v - mean >= 1.8 ? 'overdriven' : top.includes(r) && v <= 2.5 ? 'blocked' : v < 1.5 ? 'quiet' : v >= 3.5 ? 'flowing' : 'steady';
+    state[r] = v >= 5 && v - mean >= 1.8 ? 'overdriven' : top.includes(r) && v <= 2.5 ? 'blocked' : v < 1.5 ? 'quiet' : v >= 4.5 ? 'flowing' : 'steady';
   }
   const over = ROLE_ORDER.filter((r) => state[r] === 'overdriven'), blk = ROLE_ORDER.filter((r) => state[r] === 'blocked');
   const overall = over.length ? `Overdriven in ${label(over[0])}` : blk.length ? `Blocked at ${label(blk[0])}` : vals.every((v) => v >= 3) ? 'Flowing' : 'Steady';

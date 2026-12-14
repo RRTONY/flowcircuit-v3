@@ -94,7 +94,7 @@ function quickStep() {
     save();
     const complete = pick.first && pick.second;
     quickStep();
-    if (complete && !lastOfRun) setTimeout(() => { if (A?.step === 'quick' && A.qi === i) next(); }, reduceMotion() ? 120 : 380);
+    if (complete && !lastOfRun) setTimeout(() => { if (A?.step === 'quick' && A.qi === i) next(); }, reduceMotion() ? 400 : 1500);
     else main.querySelector(`[data-role="${r}"]`)?.focus();
   };
   const next = () => {

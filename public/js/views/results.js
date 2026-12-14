@@ -29,7 +29,7 @@ export async function results({ sample = false } = {}) {
   const as = d.assessment;
   const inst = pick(d.instinct, 'share'), prac = pick(d.practice, 'level'), seen = d.seen?.ready ? Object.fromEntries(ROLE_ORDER.map((r) => [r, d.seen.overall[r].hidden ? null : d.seen.overall[r].level])) : null;
   const prev = d.history?.[0] || null;
-  const lead = prac ? rank(prac).slice(0, 2) : rank(inst).slice(0, 2);
+  const lead = leadOf(d);
   const ed = edition(P);
   if (!d.sample && P.edition) store.set('fc_edition', P.edition);
   const lenses = [['instinct', 'Instinct', !!inst], ['practice', 'Practice', !!prac], ['seen', 'Seen', !!seen], ['compare', 'Compare', !!(prac && seen)]];
@@ -153,7 +153,7 @@ function seenSection(d, P, cfg) {
       ${d.locked === 'trial_ended'
         ? '<div class="note warn"><p>Your free 30 days have ended. Your live counter, gap report and team maps have stopped updating.</p></div>'
         : `<p class="muted">The 360, gap report and circles come with the free ${cfg.trialDays} day trial. No card.</p><a class="btn" href="${BASE}/trial">Start free for ${cfg.trialDays} days</a>`}</div>`);
-    if (d.instinct) out.push(coldStart(d, cfg));
+    if (d.instinct) out.push(coldStart(d, cfg, leadOf(d)));
     out.push('</section>');
     return out.join('');
   }
@@ -177,13 +177,18 @@ function seenSection(d, P, cfg) {
       ? `<details class="disclose"><summary>By how people know you</summary><div class="in"><p class="small muted">Groups smaller than 3 are merged into Others or left out.</p><div class="table-wrap"><table><thead><tr><th scope="col">Group</th>${ROLE_ORDER.map((r) => `<th scope="col">${esc(label(r))}</th>`).join('')}</tr></thead><tbody>
         ${groups.map(([tag, g]) => `<tr><th scope="row">${esc(state.cfg.groupLabel[tag] || tag)} (${g.n})</th>${ROLE_ORDER.map((r) => `<td>${g.roles[r].hidden ? 'n/a' : fmt1(g.roles[r].level)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></details>`
       : '');
-  } else if (d.instinct) out.push(coldStart(d, cfg));
+  } else if (d.instinct) out.push(coldStart(d, cfg, lead));
   out.push('</section>');
   return out.join('');
 }
 
-function coldStart(d, cfg) {
-  const top = rank(Object.fromEntries(ROLE_ORDER.map((r) => [r, d.instinct[r].share]))).slice(0, 2);
+// The headline's top two: Practice when it exists, otherwise Instinct. Used by the headline and the questions alike.
+function leadOf(d) {
+  const prac = pick(d.practice, 'level'), inst = pick(d.instinct, 'share');
+  return prac ? rank(prac).slice(0, 2) : rank(inst).slice(0, 2);
+}
+// The questions use the same top two as the headline, so the two never disagree.
+function coldStart(d, cfg, top) {
   const qs = [cfg.gapActions.hidden[top[0]].ask, cfg.gapActions.hidden[top[1]].ask, cfg.gapActions.mixed[top[0]].ask];
   return `<div class="panel flat"><h3>While you wait: three questions to ask this week</h3><p class="small muted">Drawn from your top two, ${esc(label(top[0]))} and ${esc(label(top[1]))}. Ask one person, one question at a time.</p><ol>${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ol></div>`;
 }
