@@ -17,7 +17,7 @@ function totals() {
   const doneC = Object.keys(A.context).length;
   const done = doneQ + doneG + doneC, total = q + g + c;
   const secs = (q - doneQ) * SECS.quick + (g - doneG) * SECS.graded + (c - doneC) * SECS.context;
-  return { done, total, mins: secs <= 0 ? 0 : Math.max(1, Math.ceil(secs / 60)) };
+  return { done, total, mins: secs < 60 ? 0 : Math.ceil(secs / 60) };
 }
 function flowbar(text) {
   const t = totals();
@@ -52,12 +52,12 @@ function depthStep() {
   const opts = [
     ['quick', 'Quick Read', 'About 5 minutes', '12 choices. A first read of what you reach for.'],
     ['standard', 'Standard', 'About 12 minutes', 'Starts again with the 12 choices, then 30 statements about what you actually did. Unlocks Practice and the gap report.'],
-    ['deep', 'Deep', 'About 20 minutes', '12 choices and 30 statements, plus 20 statements in four settings. Shows how you shift under pressure.'],
+    ['deep', 'Deep', 'About 20 minutes', '12 choices and 50 statements. Shows how you shift under pressure.'],
   ];
   setView(`<div class="narrow">
     <h1>How deep do you want to go?</h1>
     <p class="lead">Standard gives you the most for the time. You can go deeper later.</p>
-    ${t ? `<div class="panel flat"><p><strong>You have a ${esc(saved.depth)} assessment in progress.</strong> ${t.done} of ${t.total} answered, about ${t.mins} min left.</p><div class="row"><button type="button" class="btn" data-act="resume">Resume</button><button type="button" class="btn quiet" data-act="restart">Start over</button></div></div>` : ''}
+    ${t ? `<div class="panel flat"><p><strong>You have a ${esc(saved.depth)} assessment in progress.</strong> ${t.done} of ${t.total} answered, ${t.mins === 0 ? 'under 1 min left' : `about ${t.mins} min left`}.</p><div class="row"><button type="button" class="btn" data-act="resume">Resume</button><button type="button" class="btn quiet" data-act="restart">Start over</button></div></div>` : ''}
     <div class="choices">${opts.map(([v, title, time, d]) => `<button type="button" class="choice" data-depth="${v}"><span><strong>${title}</strong> <span class="pill ${v === 'standard' ? 'act' : ''}">${time}</span><br><span class="small muted">${d}</span></span></button>`).join('')}</div>
   </div>`, 'Choose your depth');
   main.onclick = (e) => {
@@ -131,8 +131,9 @@ function pagedStep(kind) {
   const finalPage = A.page === pages.length - 1 && (kind === 'context' || A.depth === 'standard');
   const ctx = kind === 'context' ? cfg.contexts.find((c) => c.id === byId[ids[0]].context) : null;
   const heading = kind === 'graded' ? 'In the last 90 days, how often is this true of you?' : `${ctx.prefix.replace(/,$/, '')}: how often is this true of you?`;
+  const fbText = kind === 'graded' ? `Statements, page ${A.page + 1} of ${pages.length}` : `Setting ${A.page + 1} of ${pages.length}`;
   setView(`<div class="narrow">
-    ${flowbar(kind === 'graded' ? `Statements, page ${A.page + 1} of ${pages.length}` : `Setting ${A.page + 1} of ${pages.length}`)}
+    ${flowbar(fbText)}
     ${ctx ? `<p class="setting-name"><strong>${esc(ctx.prefix.replace(/,$/, ''))}</strong></p><p class="muted">Same five statements, in a different setting. Answer each for that situation.</p>` : ''}
     <h1 class="h-q">${esc(heading)}</h1>
     <p class="muted">0 is never, 6 is almost always. Answer for what you did, not what you would like to do.</p>
@@ -150,6 +151,7 @@ function pagedStep(kind) {
   sync();
   wireScales(box, answers, (name, v, item) => {
     save(); sync();
+    const fb = main.querySelector('.flowbar'); if (fb) fb.outerHTML = flowbar(fbText);
     const n = advance(box, answers, item);
     if (!n && !left()) setTimeout(() => nextBtn.focus({ preventScroll: false }), reduceMotion() ? 0 : 200);
   });
