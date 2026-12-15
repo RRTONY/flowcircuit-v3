@@ -151,13 +151,13 @@ export const CONTEXTS = [
   { id: 'early', prefix: 'At the start of a project,' },
   { id: 'late', prefix: 'Near the end of a project,' },
 ];
-// Full Standard wording for each lens (not shortened copies), so the Deep settings read as complete sentences.
+// Deep wording: same five traits as Standard, but different sentences (Darryl item 8).
 const CTX_BEHAVIOR = {
-  spark: 'I come up with ideas other people say they had not thought of.',
-  amplifier: 'I can explain someone else\'s rough idea so a group wants to try it.',
-  filter: 'I spot what could go wrong before others do.',
-  ground: 'I finish what I start, even when it gets dull.',
-  conductor: 'I see who needs to talk to whom before they do.',
+  spark: 'I suggest ideas that surprise the people around me.',
+  amplifier: 'I help a group see why a colleague\'s early idea is worth trying.',
+  filter: 'I notice the risks in a plan before they become problems.',
+  ground: 'I keep going on my commitments until they are completed.',
+  conductor: 'I spot which people should be talking to each other.',
 };
 export const CONTEXT_ITEMS = CONTEXTS.flatMap((c) =>
   ROLES.map((r) => ({ id: `ctx_${c.id}_${r}`, role: r, context: c.id, self: `${c.prefix} ${CTX_BEHAVIOR[r]}` })));
