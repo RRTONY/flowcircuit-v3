@@ -1,6 +1,6 @@
 import { BASE, main, state, api, token, clearToken, esc, fmt1, pct, label, listJoin, date, toast, copyText, setError, busy, reduceMotion, ROLE_ORDER, edition, store, roundShares } from '../core.js';
 import { circuit, roleRows, downloadSvgAsPng, pulseLines } from '../charts.js';
-import { shape, nickname, poem, mirror, orb, signature, colorName, tuning, CHAKRA } from '../art.js';
+import { shape, nickname, poem, mirror, orb, signature, colorName, tuning, instinctTones, CHAKRA } from '../art.js';
 import { setView, go } from '../main.js';
 import { SAMPLE_ME } from '../demo.js';
 
@@ -43,12 +43,13 @@ export async function results({ sample = false } = {}) {
     ${as.depth === 'quick' ? `<div class="note"><p><strong>This is a first read.</strong> Instinct alone has wide ranges. Standard adds what you actually do and unlocks the gap report.</p><a class="btn small" href="${BASE}/assessment">Take Standard, about 12 minutes</a></div>` : ''}`;
 
   const shapeLevels = prac || Object.fromEntries(ROLE_ORDER.map((r) => [r, Math.min(6, ((inst[r] ?? 0) / 40) * 6)]));
-  const tune = tuning(shapeLevels, inst);
+  const toneLevels = prac || instinctTones(inst);
+  const tune = tuning(toneLevels, inst);
   const left = `<div class="stick">
     <div class="panel hero-shape">
       <p class="nick-row"><span class="cover-nick"><span class="dot2"></span>${esc(nickname(lead[0], lead[1]))}</span></p>
       <p class="poem">${esc(poem(lead[0], lead[1]))}</p>
-      <div class="sig-row">${orb(shapeLevels, 56, `Your color: ${colorName(signature(shapeLevels))}`)}<p><span class="sig-k">Your color</span><span class="sig-v">${esc(colorName(signature(shapeLevels)))}</span></p><p><span class="sig-k">Your tuning</span><span class="sig-v">${esc(tune.overall)}</span></p></div>
+      <div class="sig-row">${orb(toneLevels, 56, `Your color: ${colorName(signature(toneLevels))}`)}<p><span class="sig-k">Your color</span><span class="sig-v">${esc(colorName(signature(toneLevels)))}</span></p><p><span class="sig-k">Your tuning</span><span class="sig-v">${esc(tune.overall)}</span></p></div>
       <div id="shape">${shape({ levels: d.matched && seen ? d.matched : shapeLevels, others: seen, ghost: !seen, labelsAt: ed === 'spectrum' ? CHAKRA : tune.state, title: 'Your energy shape' })}</div>
       ${ed === 'spectrum' ? '<p class="lineage">Spectrum edition. The colors follow the chakra order, from root to third eye, as a metaphor borrowed with respect from the yogic tradition. FlowCircuit measures what you do, not an energy body.</p>' : ''}
       <p class="legend-row"><span><span class="lg-blob"></span>Your shape</span>${seen ? '<span><span class="lg-dots"></span>How others see you</span>' : '<span><span class="lg-dots"></span>Completes at 3 answers</span>'}</p>

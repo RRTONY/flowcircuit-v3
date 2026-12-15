@@ -1,7 +1,7 @@
 // Printable reports: the personal report and the team report. Letter size, one idea per page.
 // On screen they show as sheets; "Save as PDF" uses the browser's print dialog.
 import { BASE, main, state, api, token, esc, fmt1, pct, label, listJoin, date, ROLE_ORDER, edition } from '../core.js';
-import { shape, mold, pair, river, path, seats, mirror, glyph, nickname, poem, META, orb, signature, colorName, tuning, CHAKRA, lightField, lightMeter, teamLight } from '../art.js';
+import { shape, mold, pair, river, path, seats, mirror, glyph, nickname, poem, META, orb, signature, colorName, tuning, instinctTones, CHAKRA, lightField, lightMeter, teamLight } from '../art.js';
 import { setView, go } from '../main.js';
 import { SAMPLE_ME, SAMPLE_CIRCLE } from '../demo.js';
 import qrcode from '../vendor/qrcode.js';
@@ -55,7 +55,7 @@ export async function personalReport({ sample = false } = {}) {
   const lead = rank(prac || inst).slice(0, 2);
   const link = d.link ? (sample ? 'https://tonygreenberg.com/flow-circuit/360/your-link' : `${location.origin}${BASE}/360/${d.link.token}`) : null;
   const gaps = d.seen?.ready ? d.gaps.practiceVsSeen : [];
-  const ed = edition(P), tune = tuning(self, inst);
+  const ed = edition(P), tone = prac || instinctTones(inst), tune = tuning(tone, inst);
   const pages = [];
 
   // Cover: the shape
@@ -63,7 +63,7 @@ export async function personalReport({ sample = false } = {}) {
     <h1 class="cover-name">${esc(P.name)}</h1>
     <p><span class="cover-nick"><span class="dot2"></span>${esc(nickname(lead[0], lead[1]))}</span></p>
     <p class="big-line">${esc(poem(lead[0], lead[1]))}</p>
-    <div class="sig-row">${orb(self, 52, `Signature color: ${colorName(signature(self))}`)}<p><span class="sig-k">Your color</span><span class="sig-v">${esc(colorName(signature(self)))}</span></p><p><span class="sig-k">Your tuning</span><span class="sig-v">${esc(tune.overall)}</span></p>${ed === 'spectrum' ? '<p><span class="sig-k">Edition</span><span class="sig-v">Spectrum</span></p>' : ''}</div>
+    <div class="sig-row">${orb(tone, 52, `Signature color: ${colorName(signature(tone))}`)}<p><span class="sig-k">Your color</span><span class="sig-v">${esc(colorName(signature(tone)))}</span></p><p><span class="sig-k">Your tuning</span><span class="sig-v">${esc(tune.overall)}</span></p>${ed === 'spectrum' ? '<p><span class="sig-k">Edition</span><span class="sig-v">Spectrum</span></p>' : ''}</div>
     <figure class="art-hero">${shape({ levels: self, labelsAt: ed === 'spectrum' ? CHAKRA : tune.state, title: `${P.name}'s energy shape` })}</figure>
     <p class="whisper">This is not a type. It is the shape your energy took over the last 90 days: the further a point reaches, the more often that function shows up in your work. Your color is your tones mixed as light. Shapes change, and that is the point. ${as.depth === 'quick' ? 'This first read is drawn from your 12 choices; Standard sharpens it.' : ''}</p>`);
 

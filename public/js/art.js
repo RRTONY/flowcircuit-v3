@@ -192,6 +192,10 @@ export function mixLight(weights) {
 // Cubed weights let a person's strongest tones lead, so individuals keep a color; only a balanced team approaches white.
 export const signature = (levels) => mixLight(Object.fromEntries(ROLE_ORDER.map((r) => [r, ((levels[r] ?? 0) / 6) ** 3])));
 
+// Instinct-only (Quick Read) shares add to 100, so every tone sits near 3 on the 0 to 6 scale and all read "steady" and near white.
+// For tuning and color only, spread them around the 20 percent average: each point of share moves a tone 0.3 levels (30 percent = 6, 10 percent = 0).
+export const instinctTones = (inst) => Object.fromEntries(ROLE_ORDER.map((r) => [r, Math.max(0, Math.min(6, 3 + ((inst?.[r] ?? 0) - 20) * 0.3))]));
+
 // Tuning words for each tone and for the whole signature. Behavioral, not mystical.
 export function tuning(levels, instinct = null) {
   const vals = ROLE_ORDER.map((r) => levels[r] ?? 0), mean = vals.reduce((a, b) => a + b, 0) / 5;
